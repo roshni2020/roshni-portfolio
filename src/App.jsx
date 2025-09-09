@@ -383,111 +383,95 @@ function ContactPage() {
   );
 }
 
+function buildProfile() {
+  return JSON.stringify({
+    name: SITE.name,
+    role: SITE.role,
+    tagline: SITE.tagline,
+    email: SITE.email,
+    github: SITE.github,
+    linkedin: SITE.linkedin,
+    certs: SITE.certs,
+    projects: SITE.projects,
+    skills: {
+      languages: ["Python","C","C++","SQL","R","HTML/CSS","Flask"],
+      tools: ["Django","Android Studio","UiPath","Figma","Streamlit"],
+      methodologies: ["Agile","Scrum","SDLC"],
+      technical: ["Data Analysis","Machine Learning","API Integration","LLMs (BERT, OpenAI)","Microsoft Office"]
+    }
+  });
+}
+/* ---------- Chatbot (uses /api/chat) ---------- */
+
+
 function Chatbot() {
   const A = ACCENTS[SITE.accent];
-  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
+  const [messages, setMessages] = useState([
+    { role: "bot", text: `Hi! I can answer questions about ${SITE.name} — skills, projects, certifications, and contact.` },
+  ]);
 
-  const greet = useMemo(() => {
-    const lines = [
-      `✨ Hey! I’m Roshni’s mini-assistant. Ask me about skills, projects, or how to contact her.`,
-      `🧠 Hi! I know things about Roshni. Try “show your projects” or “what skills do you have?”`,
-      `🌟 Hello! Curious about Roshni’s work? I can help with skills, experience, and more.`,
-    ];
-    return lines[Math.floor(Math.random() * lines.length)];
-  }, []);
-  const [messages, setMessages] = useState([{ role: "bot", text: greet }]);
-
-  // Small knowledge base from SITE (no API)
-  const kb = useMemo(() => {
-    const skills = {
-      languages: ["Python", "C", "C++", "SQL", "R", "HTML/CSS", "Flask"],
-      tools: ["Django", "Android Studio", "UiPath", "Figma", "Streamlit"],
-      methodologies: ["Agile", "Scrum", "SDLC"],
-      technical: ["Data Analysis", "Machine Learning", "API Integration", "LLMs (BERT, OpenAI)", "Microsoft Office"],
-    };
-    const docs = [];
-    docs.push({ title: "About", text: `${SITE.name} — ${SITE.role}. ${SITE.tagline}` });
-    docs.push({ title: "Contact", text: `Email: ${SITE.email}. LinkedIn: ${SITE.linkedin}. GitHub: ${SITE.github}.` });
-    docs.push({ title: "Certifications", text: SITE.certs.map(c => `${c.name} (${c.issuer}, ${c.date})`).join("; ") });
-    // (Optional) If you later add SITE.experience, this will auto-include it:
-    if (Array.isArray(SITE.experience)) {
-      for (const e of SITE.experience) docs.push({ title: e.title, text: `${e.time}. ${e.bullets?.join(" ") || ""}` });
-    }
-    for (const p of SITE.projects) docs.push({ title: `Project: ${p.title}`, text: `${p.description} Tags: ${p.tags.join(", ")}.` });
-    return { skills, docs };
-  }, []);
-
-  // Dynamic suggestions based on current page
-  const suggestions = useMemo(() => {
-    const path = location.pathname;
-    if (path.includes("skills")) return ["Which languages do you use?", "Do you know Streamlit?", "Any ML experience?"];
-    if (path.includes("projects")) return ["Show projects with NLP", "Link to GitHub?", "Which project used Streamlit?"];
-    if (path.includes("experience")) return ["What did you do at Kanini?", "Tell me about UTD internship", "Any NLP work?"];
-    if (path.includes("certifications")) return ["List your certs", "When is AWS CP?", "Any automation certs?"];
-    return ["What skills do you have?", "Show your projects", "How can I contact you?"];
-  }, [location.pathname]);
-
-  // Tiny intent router + fallback keyword match
-  const stop = new Set(["the","a","an","and","or","to","in","of","for","on","with","what","is","are","about","tell","me","you","your"]);
-  const tokens = (s) => s.toLowerCase().replace(/[^a-z0-9+./-]/g, " ").split(/\s+/).filter(Boolean).filter(w => !stop.has(w));
-  const intent = (q) => {
-    const t = q.toLowerCase();
-    if (/(email|contact)/.test(t)) return { type: "contact" };
-    if (/linkedin/.test(t)) return { type: "linkedin" };
-    if (/github/.test(t)) return { type: "github" };
-    if (/(resume|cv)/.test(t)) return { type: "resume" };
-    if (/skill|language|framework|tool|tech/.test(t)) return { type: "skills" };
-    if (/project/.test(t)) return { type: "projects" };
-    if (/(experience|intern|work)/.test(t)) return { type: "experience" };
-    if (/(cert|certification)/.test(t)) return { type: "certs" };
-    return { type: "search" };
-  };
-  const answer = (q) => {
-    const { type } = intent(q);
-    if (type === "contact")  return `📧 Email: ${SITE.email}`;
-    if (type === "linkedin") return `🔗 LinkedIn: ${SITE.linkedin}`;
-    if (type === "github")  return `🐙 GitHub: ${SITE.github}`;
-    if (type === "resume")  return `📄 Resume: ${SITE.resumeUrl}`;
-    if (type === "skills") {
-      const s = kb.skills;
-      return `✨ **Skills**
-• Languages: ${s.languages.join(", ")}
-• Framework & Tools: ${s.tools.join(", ")}
-• Methodologies: ${s.methodologies.join(", ")}
-• Technical: ${s.technical.join(", ")}`;
-    }
-    if (type === "projects")
-      return SITE.projects.map(p => `• ${p.title} — ${p.description} (Tags: ${p.tags.join(", ")})`).join("\n");
-    if (type === "experience")
-      return Array.isArray(SITE.experience)
-        ? SITE.experience.map(e => `• ${e.title} (${e.time}) — ${e.bullets?.join(" ") || ""}`).join("\n")
-        : "Check the Experience page for details.";
-    if (type === "certs")
-      return SITE.certs.map(c => `• ${c.name} — ${c.issuer} (${c.date})`).join("\n");
-
-    // fallback: tiny keyword match over docs
-    const qset = new Set(tokens(q));
-    const scored = kb.docs
-      .map(d => ({ d, score: tokens(d.text).reduce((acc, w) => acc + (qset.has(w) ? 1 : 0), 0) }))
-      .sort((a, b) => b.score - a.score);
-    const top = scored.slice(0, 2).map(s => `• ${s.d.title}: ${s.d.text}`).join("\n");
-    return top || "Try asking about skills, projects, experience, certifications, or contact.";
-  };
-
-  const send = (preset) => {
+  async function send(preset) {
     const q = (preset ?? input).trim();
     if (!q) return;
-    setMessages((m) => [...m, { role: "user", text: q }]);
+
+    // push user and placeholder bot message
+    setMessages(m => [...m, { role: "user", text: q }, { role: "bot", text: "" }]);
     setInput("");
     setTyping(true);
-    setTimeout(() => {
-      setMessages((m) => [...m, { role: "bot", text: answer(q) }]);
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, profile: buildProfile() })
+      });
+
+      if (!res.ok || !res.body) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(errText || `Request failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        acc += decoder.decode(value, { stream: true });
+
+        setMessages(m => {
+          const copy = [...m];
+          copy[copy.length - 1] = { role: "bot", text: acc };
+          return copy;
+        });
+      }
+    } catch (e) {
+      setMessages(m => {
+        const copy = [...m];
+        copy[copy.length - 1] = {
+          role: "bot",
+          text:
+            "Hmm, I couldn’t reach the AI right now. " +
+            "Make sure your OPENAI_API_KEY is set and the /api/chat route is available. " +
+            `You can also email me at ${SITE.email}.`
+        };
+        return copy;
+      });
+    } finally {
       setTyping(false);
-    }, 450);
-  };
+    }
+  }
+
+  const suggestions = [
+    "What skills do you have?",
+    "Show your projects",
+    "What certifications do you have?",
+    "How can I contact you?",
+  ];
 
   return (
     <div>
@@ -498,17 +482,17 @@ function Chatbot() {
           className={`fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-2xl text-white shadow-lg ${ACCENTS[SITE.accent].btn}`}
           aria-label="Open chatbot"
         >
-          <Wand2 className="w-5 h-5" /> Ask Roshni
+          <MessageCircle className="w-5 h-5" /> Ask me
         </button>
       )}
 
-      {/* Chat panel */}
+      {/* Chat window */}
       {open && (
         <div className="fixed bottom-5 right-5 z-50 w-[92vw] max-w-[420px] h-[560px] rounded-2xl bg-white border border-neutral-200 shadow-2xl flex flex-col">
           <div className="px-4 py-3 border-b border-neutral-200 flex items-center justify-between">
             <div className="flex items-center gap-2 font-semibold">
               <div className="h-6 w-6 rounded-full bg-gradient-to-br from-sky-400 to-violet-500 grid place-items-center text-white">
-                <Bot className="w-4 h-4"/>
+                <Bot className="w-4 h-4" />
               </div>
               Roshni Assistant
             </div>
@@ -528,8 +512,8 @@ function Chatbot() {
 
             {typing && (
               <div className="max-w-[85%]">
-                <div className="bg-neutral-100 text-neutral-900 px-3 py-2 rounded-2xl shadow-sm inline-flex items-center gap-1">
-                  <Sparkles className="w-4 h-4" />
+                <div className="bg-neutral-100 text-neutral-900 px-3 py-2 rounded-2xl shadow-sm inline-flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-neutral-500 animate-pulse" />
                   <span className="animate-pulse">typing…</span>
                 </div>
               </div>
@@ -555,7 +539,7 @@ function Chatbot() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="Ask about skills, projects, experience, contact…"
+              placeholder="Ask about skills, projects, certifications, contact…"
               className="flex-1 px-3 py-2 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-300"
             />
             <button
@@ -571,6 +555,7 @@ function Chatbot() {
     </div>
   );
 }
+
 
 /* ---------- Layout ---------- */
 function Layout({ children }) {
