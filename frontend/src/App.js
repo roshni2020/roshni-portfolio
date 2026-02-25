@@ -8,6 +8,7 @@ import Skills from './pages/Skills';
 import About from './pages/About';
 import Certifications from './pages/Certifications';
 import Contact from './pages/Contact';
+import Admin from './pages/Admin';
 import ChatBot from './components/ChatBot';
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/certifications" element={<Certifications />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/admin" element={<Admin />} />
           </Routes>
         </Layout>
         <ChatBot />
