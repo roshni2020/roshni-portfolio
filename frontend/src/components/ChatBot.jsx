@@ -54,7 +54,11 @@ const ChatBot = () => {
       {/* Floating Button */}
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-neutral-900 hover:bg-neutral-800 text-white z-50"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+        style={{
+          backgroundColor: 'hsl(var(--pastel-primary))',
+          color: 'white'
+        }}
         aria-label="Open chat"
       >
         <MessageCircle className="h-6 w-6" />
@@ -63,9 +67,9 @@ const ChatBot = () => {
       {/* Chat Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-[500px] h-[600px] flex flex-col p-0">
-          <DialogHeader className="px-6 py-4 border-b">
+          <DialogHeader className="px-6 py-4 border-b border-pastel-border">
             <div className="flex items-center justify-between">
-              <DialogTitle className="text-lg font-semibold">Ask About Roshni</DialogTitle>
+              <DialogTitle className="text-lg font-semibold text-pastel-text">Ask About Roshni</DialogTitle>
               <Button
                 variant="ghost"
                 size="icon"
@@ -75,7 +79,7 @@ const ChatBot = () => {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">AI-powered assistant with resume knowledge</p>
+            <p className="text-sm text-pastel-muted mt-1">AI-powered assistant with resume knowledge</p>
           </DialogHeader>
 
           {/* Messages Container */}
@@ -86,11 +90,15 @@ const ChatBot = () => {
                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                    message.role === 'user'
-                      ? 'bg-neutral-900 text-white'
-                      : 'bg-neutral-100 text-neutral-900'
-                  }`}
+                  className={`max-w-[80%] rounded-lg px-4 py-2`}
+                  style={{
+                    backgroundColor: message.role === 'user' 
+                      ? 'hsl(var(--pastel-primary))' 
+                      : 'hsl(var(--pastel-bg))',
+                    color: message.role === 'user' 
+                      ? 'white' 
+                      : 'hsl(var(--pastel-text))'
+                  }}
                 >
                   <p className="text-sm leading-relaxed">{message.content}</p>
                 </div>
@@ -99,11 +107,11 @@ const ChatBot = () => {
             
             {isTyping && (
               <div className="flex justify-start">
-                <div className="bg-neutral-100 rounded-lg px-4 py-2">
+                <div className="rounded-lg px-4 py-2" style={{ backgroundColor: 'hsl(var(--pastel-bg))' }}>
                   <div className="flex space-x-2">
-                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                    <div className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: 'hsl(var(--pastel-muted))', animationDelay: '0ms' }}></div>
+                    <div className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: 'hsl(var(--pastel-muted))', animationDelay: '150ms' }}></div>
+                    <div className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: 'hsl(var(--pastel-muted))', animationDelay: '300ms' }}></div>
                   </div>
                 </div>
               </div>
@@ -113,7 +121,7 @@ const ChatBot = () => {
           </div>
 
           {/* Input Area */}
-          <div className="px-6 py-4 border-t">
+          <div className="px-6 py-4 border-t border-pastel-border">
             <div className="flex gap-2">
               <Textarea
                 value={input}
@@ -126,13 +134,14 @@ const ChatBot = () => {
               <Button
                 onClick={handleSend}
                 disabled={!input.trim() || isTyping}
-                className="bg-neutral-900 hover:bg-neutral-800 text-white"
+                className="text-white"
+                style={{ backgroundColor: 'hsl(var(--pastel-primary))' }}
                 size="icon"
               >
                 <Send className="h-4 w-4" />
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
+            <p className="text-xs text-pastel-muted mt-2">
               Note: Currently using mock responses. Can be upgraded to real LLM.
             </p>
           </div>
