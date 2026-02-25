@@ -136,6 +136,28 @@ const Contact = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Success Message */}
+                {submitStatus === 'success' && (
+                  <div className="p-4 rounded-lg bg-pastel-secondary/20 border border-pastel-secondary/40 flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-pastel-secondary-dark mt-0.5" />
+                    <div>
+                      <p className="font-medium text-pastel-secondary-dark">Message sent successfully!</p>
+                      <p className="text-sm text-pastel-muted">I'll get back to you soon.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Error Message */}
+                {submitStatus === 'error' && (
+                  <div className="p-4 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
+                    <div>
+                      <p className="font-medium text-red-800">Failed to send message</p>
+                      <p className="text-sm text-red-600">Please try again or email me directly.</p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="name" className="block text-sm font-medium text-pastel-text mb-2">
@@ -149,6 +171,7 @@ const Contact = () => {
                       onChange={handleChange}
                       className="w-full px-3 py-2 border border-pastel-border rounded-md focus:outline-none focus:ring-2 focus:ring-pastel-primary bg-white text-pastel-text"
                       required
+                      disabled={isSubmitting}
                     />
                   </div>
                   <div>
@@ -163,6 +186,7 @@ const Contact = () => {
                       onChange={handleChange}
                       className="w-full px-3 py-2 border border-pastel-border rounded-md focus:outline-none focus:ring-2 focus:ring-pastel-primary bg-white text-pastel-text"
                       required
+                      disabled={isSubmitting}
                     />
                   </div>
                 </div>
@@ -178,6 +202,7 @@ const Contact = () => {
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-pastel-border rounded-md focus:outline-none focus:ring-2 focus:ring-pastel-primary bg-white text-pastel-text"
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
                 <div>
@@ -192,11 +217,25 @@ const Contact = () => {
                     rows={6}
                     className="w-full px-3 py-2 border border-pastel-border rounded-md focus:outline-none focus:ring-2 focus:ring-pastel-primary bg-white text-pastel-text resize-none"
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
-                <Button type="submit" className="w-full bg-pastel-primary hover:bg-pastel-primary-dark text-white">
-                  <Send className="h-4 w-4 mr-2" />
-                  Send Message
+                <Button 
+                  type="submit" 
+                  className="w-full bg-pastel-primary hover:bg-pastel-primary-dark text-white"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="animate-spin mr-2">⏳</span>
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Message
+                    </>
+                  )}
                 </Button>
               </form>
             </CardContent>
