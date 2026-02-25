@@ -16,7 +16,7 @@ const Projects = () => {
           </p>
         </div>
 
-        <div className="space-y-12">
+        <div className="space-y-20">
           {projects.map((project) => (
             <Card key={project.id} className="border-pastel-border shadow-md hover:shadow-xl transition-shadow bg-white">
               <CardHeader>
