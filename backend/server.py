@@ -104,7 +104,7 @@ async def create_contact_message(contact: ContactMessageCreate):
 async def get_contact_messages():
     """Get all contact messages (for admin)"""
     try:
-        messages = await db.contact_messages.find().sort("timestamp", -1).to_list(1000)
+        messages = await db.contact_messages.find({}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
         return [ContactMessage(**msg) for msg in messages]
     except Exception as e:
         logging.error(f"Error fetching contact messages: {str(e)}")
