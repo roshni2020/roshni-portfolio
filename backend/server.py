@@ -131,29 +131,53 @@ async def track_analytics(analytics: AnalyticsTrack):
 async def get_analytics_summary():
     """Get analytics summary"""
     try:
-        total_views = await db.analytics.count_documents({})
+        # Use aggregation for efficient querying
+        pipeline = [
+            {
+                "$facet": {
+                    "total": [{"$count": "count"}],
+                    "by_page": [
+                        {"$group": {"_id": "$page", "count": {"$sum": 1}}}
+                    ],
+                    "recent": [
+                        {"$sort": {"timestamp": -1}},
+                        {"$limit": 10},
+                        {"$project": {"_id": 0, "page": 1, "action": 1, "timestamp": 1}}
+                    ]
+                }
+            }
+        ]
         
-        # Count views per page
-        pages = ["home", "projects", "skills", "about", "certifications", "contact"]
-        page_views = {}
+        result = await db.analytics.aggregate(pipeline).to_list(1)
         
-        for page in pages:
-            count = await db.analytics.count_documents({"page": page})
-            page_views[page] = count
-        
-        # Get recent visits - convert MongoDB docs to JSON-serializable format
-        recent_docs = await db.analytics.find().sort("timestamp", -1).limit(10).to_list(10)
-        recent = []
-        for doc in recent_docs:
-            # Remove MongoDB _id and convert to Analytics model format
-            if "_id" in doc:
-                doc.pop("_id")
-            recent.append(doc)
+        if result:
+            data = result[0]
+            total_views = data["total"][0]["count"] if data["total"] else 0
+            
+            # Build page_views dict
+            page_views = {
+                "home": 0,
+                "projects": 0,
+                "skills": 0,
+                "about": 0,
+                "certifications": 0,
+                "contact": 0
+            }
+            
+            for item in data.get("by_page", []):
+                if item["_id"] in page_views:
+                    page_views[item["_id"]] = item["count"]
+            
+            recent_visits = data.get("recent", [])
+        else:
+            total_views = 0
+            page_views = {"home": 0, "projects": 0, "skills": 0, "about": 0, "certifications": 0, "contact": 0}
+            recent_visits = []
         
         return {
             "total_views": total_views,
             "page_views": page_views,
-            "recent_visits": recent
+            "recent_visits": recent_visits
         }
     except Exception as e:
         logging.error(f"Error fetching analytics: {str(e)}")
