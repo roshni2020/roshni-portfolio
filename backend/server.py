@@ -141,8 +141,14 @@ async def get_analytics_summary():
             count = await db.analytics.count_documents({"page": page})
             page_views[page] = count
         
-        # Get recent visits
-        recent = await db.analytics.find().sort("timestamp", -1).limit(10).to_list(10)
+        # Get recent visits - convert MongoDB docs to JSON-serializable format
+        recent_docs = await db.analytics.find().sort("timestamp", -1).limit(10).to_list(10)
+        recent = []
+        for doc in recent_docs:
+            # Remove MongoDB _id and convert to Analytics model format
+            if "_id" in doc:
+                doc.pop("_id")
+            recent.append(doc)
         
         return {
             "total_views": total_views,
